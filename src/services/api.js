@@ -28,7 +28,7 @@ export const listingsApi = {
   popular: () => pick(() => http.get('/listings/popular'), () => mock.popularListings())(),
   // GET /api/listings/:id
   get: (id) => pick(() => http.get(`/listings/${id}`), () => mock.getListing(id))(),
-  // POST /api/listings  (multipart: fields as JSON in `data`, 1-3 photos in `files`; a photo is required)
+  // POST /api/listings  (multipart: fields as JSON in `data`, 1-5 photos in `files`; a photo is required)
   create: (payload, photos) =>
     pick(() => http.postForm('/listings', listingForm(payload, photos)), () => mock.createListing(payload, photos))(),
   // PUT /api/listings/:id  (multipart; payload.images = photo URLs to keep, new photos are added after them)

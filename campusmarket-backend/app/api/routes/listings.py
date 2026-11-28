@@ -45,7 +45,7 @@ UPLOAD_DIR = Path(__file__).resolve().parents[3] / "uploads"
 UPLOAD_DIR.mkdir(exist_ok=True)
 
 
-MAX_IMAGES = 3
+MAX_IMAGES = 5  # the Sell page has the same limit (MAX_PHOTOS)
 MAX_PHOTO_BYTES = 8 * 1024 * 1024  # the Sell page shrinks photos first, so this is generous
 
 
@@ -442,7 +442,7 @@ def create_listing(
     db: Session = Depends(get_db),
     user: User = Depends(require_seller),
 ):
-    """Multipart: `data` (the fields as JSON) and 1-3 `files`. Every listing needs a photo."""
+    """Multipart: `data` (the fields as JSON) and 1-5 `files`. Every listing needs a photo."""
     if not user.profile_completed:
         raise HTTPException(status_code=403, detail="Complete your profile before listing an item")
     if not user.phone:

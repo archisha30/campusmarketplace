@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { listingsApi } from '../services/api.js'
 import { useToast } from '../hooks/useToast.jsx'
@@ -12,6 +12,7 @@ import { HeartProp } from '../components/HeartButton.jsx'
 import Icon from '../components/Icon.jsx'
 import { ListingCardView } from '../components/ListingCard.jsx'
 import { categoryStyle } from '../lib/categories.js'
+import PhotoCropper from '../components/PhotoCropper.jsx'
 import PriceTag from '../components/PriceTag.jsx'
 import { revealFirstError } from '../lib/forms.js'
 import WhatsAppIcon from '../components/WhatsAppIcon.jsx'
@@ -22,6 +23,9 @@ const BLANK = {
   rent_days: '', security_deposit: '', // rentals only
   food_temp: '', expiry_date: '', // F&B only
 }
+
+// The backend's limit too (MAX_IMAGES in campusmarket-backend/app/api/routes/listings.py).
+const MAX_PHOTOS = 5
 
 const WHOLE = /^\d+$/ // prices are whole rupees, no paise
 // Rupee boxes take digits only: a text box (number boxes still allow "e", "." and "-")
@@ -50,7 +54,12 @@ export default function Sell() {
   const [form, setForm] = useState(BLANK)
   const [existingImages, setExistingImages] = useState([])
   const [loadingListing, setLoadingListing] = useState(isEdit)
-  const [files, setFiles] = useState([])
+  // New photos: the one to upload (cropped or not) and the original, for cropping again.
+  const [photos, setPhotos] = useState([])
+  const files = useMemo(() => photos.map((p) => p.file), [photos])
+  // Photos waiting for the cropper, first one showing. `id` is set when re-cropping one.
+  const [cropQueue, setCropQueue] = useState([])
+  const [cropBatch, setCropBatch] = useState(0)
   const [previews, setPreviews] = useState([])
   const [errors, setErrors] = useState({})
   const [saving, setSaving] = useState(false)
@@ -176,9 +185,9 @@ export default function Sell() {
       }
       // Shrink to JPEGs (max 1600px) first: big phone photos upload faster and stay under the server limit.
       // They go up with the listing in one request, so it's never saved without its photos.
-      const photos = await Promise.all(files.map((f, i) => shrinkToJpeg(f, { maxSize: 1600, quality: 0.85, name: `photo-${i + 1}.jpg` })))
-      if (isEdit) await listingsApi.update(id, { ...payload, images: existingImages }, photos)
-      else await listingsApi.create(payload, photos)
+      const upload = await Promise.all(files.map((f, i) => shrinkToJpeg(f, { maxSize: 1600, quality: 0.85, name: `photo-${i + 1}.jpg` })))
+      if (isEdit) await listingsApi.update(id, { ...payload, images: existingImages }, upload)
+      else await listingsApi.create(payload, upload)
       if (!isEdit) discardDraft()
       if (!isEdit) trackEvent('post_listing', { category: payload.category, listing_type: payload.listing_type })
       toast(isEdit ? 'Changes saved' : 'Published')
@@ -205,7 +214,7 @@ export default function Sell() {
     }
   }
 
-  const photoSlots = Math.max(0, 3 - existingImages.length)
+  const photoSlots = Math.max(0, MAX_PHOTOS - existingImages.length - photos.length - cropQueue.length)
 
   if (loadingListing || loadingDraft) {
     return <div className="wrap py-9 text-ink-soft">{loadingDraft ? 'Loading draft…' : 'Loading listing…'}</div>
@@ -236,7 +245,7 @@ export default function Sell() {
 
         <div data-field="photos">
           <span className="field-label">Photos</span>
-          <div className="grid grid-cols-3 gap-4 sm:grid-cols-4">
+          <div className="grid grid-cols-3 gap-3 sm:grid-cols-6 sm:gap-4">
             {existingImages.map((src, i) => (
               <div key={src} className="relative aspect-square">
                 <img src={src} alt={`Current photo ${i + 1}`} className="absolute inset-0 h-full w-full rounded-control object-cover" />
@@ -251,11 +260,20 @@ export default function Sell() {
                 <img src={src} alt={`Upload preview ${i + 1}`} className="absolute inset-0 h-full w-full rounded-control object-cover" />
                 <RemovePhoto
                   label={`Remove new photo ${i + 1}`}
-                  onClick={() => setFiles((list) => list.filter((_, n) => n !== i))}
+                  onClick={() => setPhotos((list) => list.filter((_, n) => n !== i))}
                 />
+                <button
+                  type="button"
+                  aria-label={`Crop new photo ${i + 1} again`}
+                  title="Crop again"
+                  onClick={() => { setCropBatch(1); setCropQueue([{ original: photos[i].original, id: photos[i].id }]) }}
+                  className="absolute bottom-1.5 right-1.5 flex h-8 w-8 items-center justify-center rounded-control border border-line bg-paper text-ink hover:text-brand"
+                >
+                  <Icon name="crop" size={16} />
+                </button>
               </div>
             ))}
-            {photoCount < 3 && (
+            {photoSlots > 0 && (
               <label
                 htmlFor="photos"
                 className={`lift relative flex aspect-square cursor-pointer flex-col items-center justify-center gap-2 rounded-control border-2 border-dashed bg-paper p-2 text-center text-sm font-semibold focus-within:border-brand ${errors.photos ? 'border-coral' : 'border-line-strong'}`}
@@ -268,9 +286,11 @@ export default function Sell() {
                   accept="image/*"
                   multiple
                   onChange={(e) => {
-                    const picked = Array.from(e.target.files)
+                    const picked = Array.from(e.target.files).slice(0, photoSlots)
                     e.target.value = '' // so a removed photo can be picked again
-                    setFiles((list) => [...list, ...picked].slice(0, photoSlots))
+                    if (!picked.length) return
+                    setCropBatch((n) => (cropQueue.length ? n + picked.length : picked.length))
+                    setCropQueue((q) => [...q, ...picked.map((original) => ({ original }))])
                     setErrors((x) => ({ ...x, photos: undefined }))
                   }}
                   className="sr-only"
@@ -279,11 +299,11 @@ export default function Sell() {
             )}
           </div>
           <p className="field-help">
-            {photoCount >= 3
-              ? 'Maximum of 3 photos reached. Remove one to add a different photo.'
+            {photoCount >= MAX_PHOTOS
+              ? `Maximum of ${MAX_PHOTOS} photos reached. Remove one to add a different photo.`
               : photoCount > 0
-                ? `Add up to ${3 - photoCount} more. The first photo is the one on the card.`
-                : 'At least one photo, up to 3 (PNG or JPG).'}
+                ? `Add up to ${MAX_PHOTOS - photoCount} more. The first photo is the one on the card.`
+                : `At least one photo, up to ${MAX_PHOTOS} (PNG or JPG). You can crop each one.`}
           </p>
           {err('photos')}
         </div>
@@ -469,6 +489,24 @@ export default function Sell() {
         />
         <p className="mt-4 text-sm text-ink-soft">This is how your listing appears in the marketplace.</p>
       </aside>
+
+      {cropQueue.length > 0 && (
+        <PhotoCropper
+          key={cropBatch - cropQueue.length}
+          file={cropQueue[0].original}
+          step={cropBatch - cropQueue.length + 1}
+          steps={cropBatch}
+          onDone={(file) => {
+            const { original, id } = cropQueue[0]
+            setPhotos((list) => (id
+              ? list.map((p) => (p.id === id ? { ...p, file } : p))
+              : [...list, { id: `${Date.now()}-${Math.random()}`, original, file }]))
+            setErrors((x) => ({ ...x, photos: undefined }))
+            setCropQueue((q) => q.slice(1))
+          }}
+          onCancel={() => setCropQueue((q) => q.slice(1))}
+        />
+      )}
     </div>
   )
 }

@@ -101,7 +101,7 @@ export default function ListingDetail() {
             <div className="aspect-[4/3]"><CategoryArt category={l.category} iconSize={160} className="rounded-card" /></div>
           )}
           {images.length > 1 && (
-            <div className="mt-4 grid grid-cols-4 gap-4">
+            <div className="mt-4 grid grid-cols-5 gap-2 sm:gap-4">
               {images.map((src, i) => (
                 <button
                   key={src}

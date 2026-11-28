@@ -29,7 +29,10 @@ def test_created_with_photos(client, auth):
     res = post_listing(client, auth("owner"), LAMP, photos=2)
     assert res.status_code == 200, res.text
     assert len(images(res)) == 2
-    assert post_listing(client, auth("owner"), LAMP, photos=4).status_code == 400
+    res = post_listing(client, auth("owner"), LAMP, photos=5)
+    assert res.status_code == 200, res.text
+    assert len(images(res)) == 5
+    assert post_listing(client, auth("owner"), LAMP, photos=6).status_code == 400
 
 
 def test_bad_photo_saves_nothing(client, auth):
