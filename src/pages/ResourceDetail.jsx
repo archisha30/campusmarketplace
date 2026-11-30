@@ -54,12 +54,15 @@ export default function ResourceDetail() {
     <div className="wrap py-8">
       <Breadcrumb items={[{ label: 'Resource Hub', to: '/resources' }, { label: r.subject }, { label: r.title }]} />
 
+      {/* Side by side (md+), both columns are sticky: the taller one has no room to move, so whichever is
+          shorter (usually the details, beside a multi-page preview) stays in view until "More like this".
+          104px = the sticky navbar (80px) + a 24px gap. */}
       <div className="grid gap-8 md:grid-cols-2 lg:gap-12">
-        <div className="order-2 min-w-0 md:order-1">
+        <div className="order-2 min-w-0 md:sticky md:top-[104px] md:order-1 md:self-start">
           <ResourcePreview resource={r} {...previewOverlay(r, access)} />
         </div>
 
-        <div className="order-1 min-w-0 md:order-2">
+        <div className="order-1 min-w-0 md:sticky md:top-[104px] md:order-2 md:self-start">
           <div className="flex flex-wrap items-start gap-2">
             <ResourceBadges r={r} />
             <ShareButton
