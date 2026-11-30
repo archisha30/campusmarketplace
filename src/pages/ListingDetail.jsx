@@ -81,41 +81,45 @@ export default function ListingDetail() {
 
       <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr] lg:gap-12">
         <div className="min-w-0">
-          {images.length > 0 ? (
-            <button
-              type="button"
-              onClick={() => setViewerOpen(true)}
-              aria-label="View full image"
-              className="no-lift relative block aspect-[4/3] w-full cursor-zoom-in overflow-hidden rounded-card"
-              style={{ background: tint }}
-            >
-              <img src={images[activeImage]} alt={l.title} className="h-full w-full object-cover" />
-              <span className="absolute left-4 top-4 rounded-control bg-paper px-3 py-2 text-sm font-semibold">
-                Photo {activeImage + 1} of {images.length}
-              </span>
-              <span className="absolute bottom-4 right-4 inline-flex items-center gap-2 rounded-control bg-paper px-3 py-2 text-sm font-semibold">
-                <Icon name="zoom-in" size={18} /><span className="hidden sm:inline">Click to enlarge</span>
-              </span>
-            </button>
-          ) : (
-            <div className="aspect-[4/3]"><CategoryArt category={l.category} iconSize={160} className="rounded-card" /></div>
-          )}
-          {images.length > 1 && (
-            <div className="mt-4 grid grid-cols-5 gap-2 sm:gap-4">
-              {images.map((src, i) => (
-                <button
-                  key={src}
-                  type="button"
-                  aria-label={`Show photo ${i + 1}`}
-                  aria-pressed={i === activeImage}
-                  onClick={() => setActiveImage(i)}
-                  className={`aspect-[4/3] overflow-hidden rounded-control border-2 ${i === activeImage ? 'border-brand' : 'border-transparent opacity-70 hover:opacity-100'}`}
-                >
-                  <img src={src} alt="" className="h-full w-full object-cover" />
-                </button>
-              ))}
-            </div>
-          )}
+          {/* Side by side (md+), the photos stay in view while the details column scrolls, and leave
+              with it at "More like this". 104px = the sticky navbar (80px) + a 24px gap. */}
+          <div className="md:sticky md:top-[104px]">
+            {images.length > 0 ? (
+              <button
+                type="button"
+                onClick={() => setViewerOpen(true)}
+                aria-label="View full image"
+                className="no-lift relative block aspect-[4/3] w-full cursor-zoom-in overflow-hidden rounded-card"
+                style={{ background: tint }}
+              >
+                <img src={images[activeImage]} alt={l.title} className="h-full w-full object-cover" />
+                <span className="absolute left-4 top-4 rounded-control bg-paper px-3 py-2 text-sm font-semibold">
+                  Photo {activeImage + 1} of {images.length}
+                </span>
+                <span className="absolute bottom-4 right-4 inline-flex items-center gap-2 rounded-control bg-paper px-3 py-2 text-sm font-semibold">
+                  <Icon name="zoom-in" size={18} /><span className="hidden sm:inline">Click to enlarge</span>
+                </span>
+              </button>
+            ) : (
+              <div className="aspect-[4/3]"><CategoryArt category={l.category} iconSize={160} className="rounded-card" /></div>
+            )}
+            {images.length > 1 && (
+              <div className="mt-4 grid grid-cols-5 gap-2 sm:gap-4">
+                {images.map((src, i) => (
+                  <button
+                    key={src}
+                    type="button"
+                    aria-label={`Show photo ${i + 1}`}
+                    aria-pressed={i === activeImage}
+                    onClick={() => setActiveImage(i)}
+                    className={`aspect-[4/3] overflow-hidden rounded-control border-2 ${i === activeImage ? 'border-brand' : 'border-transparent opacity-70 hover:opacity-100'}`}
+                  >
+                    <img src={src} alt="" className="h-full w-full object-cover" />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
 
         <div className="flex min-w-0 flex-col gap-6">
