@@ -104,6 +104,9 @@ GOOGLE_CLIENT_ID=...
 - **`JWT_SECRET_KEY` and `OTP_PEPPER` must match Render exactly.** A different JWT key logs
   everyone out; a different pepper breaks every code already sent.
 - Lists stay JSON, as on Render: `["a", "b"]`.
+- **Brevo only accepts approved IP addresses.** Add the server's IP at
+  https://app.brevo.com/security/authorised_ips, or every code email fails with a 401
+  ("unrecognised IP address") and nobody can sign up or log in with a code.
 
 Then lock the file down and do the first deploy:
 
