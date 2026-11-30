@@ -7,6 +7,8 @@ set -euo pipefail
 cd /srv/campusmarket/campusmarket-backend
 echo "Deploying $(git rev-parse --short HEAD): $(git log -1 --format=%s)"
 
+# The system's Python 3.13 (setup.sh). Never download one: those downloads hang from this server.
+export UV_PYTHON_DOWNLOADS=never
 uv sync --frozen --no-dev --python 3.13 --quiet
 # Migrations run before the restart, so the live database always matches the live code.
 # If one fails, the old code keeps running.

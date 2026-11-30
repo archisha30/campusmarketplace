@@ -17,7 +17,17 @@ echo "==> System updates and packages"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
 apt-get upgrade -yq
-apt-get install -yq git curl gnupg ufw unattended-upgrades debian-keyring debian-archive-keyring apt-transport-https
+apt-get install -yq git curl gnupg ufw unattended-upgrades debian-keyring debian-archive-keyring apt-transport-https \
+  software-properties-common python3-venv
+
+# Downloads from *.githubusercontent.com (GitHub raw files and release assets) time out from
+# Vultr Mumbai, and uv's own installer and Python builds come from there. So uv comes from PyPI
+# and Python 3.13 (as on Render) from the deadsnakes archive, both of which work.
+echo "==> Python 3.13"
+if ! command -v python3.13 >/dev/null; then
+  add-apt-repository -y ppa:deadsnakes/ppa
+  apt-get install -yq python3.13
+fi
 
 echo "==> Automatic security updates"
 cat > /etc/apt/apt.conf.d/20auto-upgrades <<'EOF'
@@ -62,7 +72,11 @@ if ! command -v caddy >/dev/null; then
 fi
 
 echo "==> uv"
-command -v uv >/dev/null || curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR=/usr/local/bin UV_NO_MODIFY_PATH=1 sh
+if ! command -v uv >/dev/null; then
+  python3 -m venv /opt/uv
+  /opt/uv/bin/pip install --quiet uv
+  ln -sf /opt/uv/bin/uv /usr/local/bin/uv
+fi
 
 echo "==> App user and code"
 id "$APP_USER" >/dev/null 2>&1 || useradd --create-home --shell /bin/bash "$APP_USER"

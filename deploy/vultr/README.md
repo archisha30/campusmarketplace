@@ -49,9 +49,11 @@ The setup files must be on GitHub first (commit and push this folder). Then, fro
 
 ```bash
 ssh root@<server-ip>
-curl -fsSLO https://raw.githubusercontent.com/archisha30/campusmarketplace/main/deploy/vultr/setup.sh
-bash setup.sh api.yourdomain.com
+git clone --depth 1 https://github.com/archisha30/campusmarketplace.git /root/cm-setup
+bash /root/cm-setup/deploy/vultr/setup.sh api.yourdomain.com
 ```
+
+(Cloned, not downloaded with curl: `raw.githubusercontent.com` times out from Vultr Mumbai.)
 
 It takes a few minutes and ends by printing three GitHub secrets. Leave that window open.
 
