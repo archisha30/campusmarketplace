@@ -87,6 +87,8 @@ echo "==> Service, Caddy config and deploy command"
 install -m 644 "$DEPLOY_SRC/campusmarket.service" /etc/systemd/system/campusmarket.service
 sed "s/api\.example\.com/$API_DOMAIN/" "$DEPLOY_SRC/Caddyfile" > /etc/caddy/Caddyfile
 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null
+# validate, run as root, creates the log file as root; Caddy runs as caddy and must write to it.
+chown -R caddy:caddy /var/log/caddy
 install -m 755 "$DEPLOY_SRC/update.sh" /usr/local/bin/campusmarket-deploy
 # The deploy runs as the app user and may restart the API, nothing else.
 echo "$APP_USER ALL=(root) NOPASSWD: /usr/bin/systemctl restart campusmarket" > /etc/sudoers.d/campusmarket
