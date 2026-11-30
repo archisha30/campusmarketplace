@@ -7,7 +7,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://campusmarket-api-c9we.onrender.com/api/:path*"
+      "destination": "https://64-176-145-240.sslip.io/api/:path*"
     },
     {
       "source": "/(.*)",

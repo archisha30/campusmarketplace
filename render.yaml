@@ -14,7 +14,8 @@ services:
     # themselves, trusting only the entries Render's proxies add (core/ratelimit.py client_ips).
     startCommand: uv run --no-dev alembic upgrade head && uv run --no-dev uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
-    autoDeploy: true
+    # The API now runs on Vultr (deploy/vultr/README.md); Render is kept only as a fallback.
+    autoDeploy: false
     envVars:
       - key: PYTHON_VERSION
         value: "3.13.7"
