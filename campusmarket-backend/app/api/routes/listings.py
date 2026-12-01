@@ -8,7 +8,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, File, HTTPException, Request, Response, UploadFile
 from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, ValidationError
-from sqlalchemy import case, func, or_, select
+from sqlalchemy import case, false, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -243,6 +243,7 @@ def list_listings(
     status: Optional[str] = None,
     seller_id: Optional[str] = None,
     campus_id: Optional[int] = None,
+    scope: str = "all",  # all (Nearby Campuses) | campus (Your Campus: sellers from your college)
     include_sold: bool = True,  # kept for older clients; sold listings are always included now
     sort: str = "newest",  # newest | price_low | price_high | relevance (best match, with q)
     page: Optional[int] = None,  # 1-based; omit to get everything (seller dashboard/profile)
@@ -274,6 +275,11 @@ def list_listings(
         query = query.filter(Listing.price <= max_price)
     if campus_id:
         query = query.filter(Listing.campus_id == campus_id)
+    if scope == "campus":
+        # Your Campus: listings by students from the viewer's college (set at onboarding).
+        college = (viewer.college or "").strip().lower()
+        same_college = select(User.id).where(func.lower(func.trim(User.college)) == college)
+        query = query.filter(Listing.owner_id.in_(same_college) if college else false())
     if seller_id:
         try:
             query = query.filter(Listing.owner_id == uuid.UUID(seller_id))

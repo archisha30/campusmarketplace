@@ -57,6 +57,8 @@ export function listListings(f = {}) {
   if (f.condition && f.condition !== 'any') out = out.filter((l) => l.condition === f.condition)
   if (f.listing_type && f.listing_type !== 'any') out = out.filter((l) => l.listing_type === f.listing_type)
   if (f.campus_id) out = out.filter((l) => l.campus_id === Number(f.campus_id))
+  // "Your Campus": the sample sellers carry campus_id rather than a college, so match on that.
+  if (f.scope === 'campus') out = out.filter((l) => l.seller.campus_id === mockViewer()?.campus_id)
   if (f.max_price) out = out.filter((l) => l.price <= Number(f.max_price))
   if (f.min_price) out = out.filter((l) => l.price >= Number(f.min_price))
   if (f.seller_id) out = out.filter((l) => l.seller.id === Number(f.seller_id))

@@ -14,6 +14,10 @@ export const FOOD_TEMPS = [
 // Colleges offered in the signup / profile dropdown. Add more here as campuses join.
 export const COLLEGES = ['Polaris School Of Technology', 'CMR Institute of Technology (CMRIT)']
 // Onboarding pre-selects the college from the student's email domain.
+// Colleges with enough listings that the Marketplace opens on "Your Campus"; students from
+// every other college start on "Nearby Campuses" until theirs fills up.
+export const CAMPUS_FIRST_COLLEGES = ['Polaris School Of Technology']
+
 export const COLLEGE_BY_DOMAIN = {
   'polariscampus.com': 'Polaris School Of Technology',
   'cmrit.ac.in': 'CMR Institute of Technology (CMRIT)',
@@ -44,7 +48,7 @@ export const campuses = [
 
 export const currentUser = {
   id: 1, name: 'Aashi K.', email: 'aashi@polaris.edu', campus_id: 1, campus: 'Polaris Campus',
-  course: 'AI/ML', year: '2nd Year', role: 'admin', account_type: 'seller', verified: true,
+  college: 'Polaris School Of Technology', course: 'AI/ML', year: '2nd Year', role: 'admin', account_type: 'seller', verified: true,
   is_admin: true, is_owner: true, has_password: true, profile_completed: true, phone: '919000000001',
 }
 

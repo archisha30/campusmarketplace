@@ -165,7 +165,7 @@ All paths are under `/api`. In this table, *seller* means `account_type = "selle
 | POST | `/auth/profile`, `/auth/interests`, `/auth/account-type` | user | Onboarding, interests, buyer → seller upgrade |
 | GET / PATCH | `/users/me` | user | |
 | POST / DELETE | `/users/me/avatar` | user | Multipart, field `file` |
-| GET | `/listings` | – | `q, category, condition, listing_type, min_price, max_price, status, seller_id, campus_id, include_sold, sort` |
+| GET | `/listings` | – | `q, category, condition, listing_type, min_price, max_price, status, seller_id, campus_id, scope, include_sold, sort`. `scope=campus` ("Your Campus") keeps listings by sellers from your college |
 | GET | `/listings/recommended` | – | `exclude_id, campus_id, category_scores` (JSON) |
 | GET | `/listings/{id}` | – | |
 | POST / PUT / DELETE | `/listings`, `/listings/{id}` | seller (owner) | |

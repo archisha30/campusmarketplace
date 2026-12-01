@@ -1,20 +1,24 @@
 import { useRef, useState } from 'react'
 import { listingsApi } from '../services/api.js'
 import { useApi, useDebounced } from '../hooks/useApi.js'
-import { CATEGORIES, CONDITIONS } from '../data/sample.js'
+import { CAMPUS_FIRST_COLLEGES, CATEGORIES, CONDITIONS } from '../data/sample.js'
+import { useAuth } from '../hooks/useAuth.jsx'
 import ListingCard from '../components/ListingCard.jsx'
 import Reveal from '../components/Reveal.jsx'
 import { CARD_GRID, SkeletonGrid } from '../components/SkeletonCard.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import PostRequestBanner from '../components/PostRequestBanner.jsx'
 import SearchBar from '../components/SearchBar.jsx'
-import { ChipRow, Select } from '../components/FilterBar.jsx'
+import { ChipRow, Select, Toggle } from '../components/FilterBar.jsx'
 import RecommendationBar from '../components/RecommendationBar.jsx'
 import Pagination from '../components/Pagination.jsx'
 import { usePage } from '../hooks/usePage.js'
 import { scrollMotion } from '../lib/motion.js'
 
 const PAGE_SIZE = 24 // 6 rows of 4
+
+const YOUR_CAMPUS = 'Your Campus'
+const NEARBY = 'Nearby Campuses'
 
 const PRICE_BANDS = [
   { value: 'any', label: 'Any price', min: undefined, max: undefined },
@@ -24,6 +28,10 @@ const PRICE_BANDS = [
 ]
 
 export default function Marketplace() {
+  const { user } = useAuth()
+  // Your Campus = sellers from your college. Colleges still filling up start on Nearby Campuses.
+  const [scope, setScope] = useState(() => (CAMPUS_FIRST_COLLEGES.includes(user?.college) ? YOUR_CAMPUS : NEARBY))
+  const onCampus = scope === YOUR_CAMPUS
   const [q, setQ] = useState('')
   const [category, setCategory] = useState('All')
   const [condition, setCondition] = useState('any')
@@ -37,7 +45,7 @@ export default function Marketplace() {
   const searching = debouncedQ.trim() !== ''
   const apiSort = sort === 'auto' ? (searching ? 'relevance' : 'newest') : sort
   // Any new search/filter/sort starts again from page 1.
-  const [page, setPage] = usePage([debouncedQ, category, condition, listingType, band, sort].join('|'))
+  const [page, setPage] = usePage([debouncedQ, category, condition, listingType, band, sort, scope].join('|'))
   const listTop = useRef(null)
 
   function goToPage(p) {
@@ -55,10 +63,11 @@ export default function Marketplace() {
         min_price: price.min,
         max_price: price.max,
         sort: apiSort,
+        scope: onCampus ? 'campus' : undefined,
         page,
         page_size: PAGE_SIZE,
       }),
-    [debouncedQ, category, condition, listingType, band, apiSort, page]
+    [debouncedQ, category, condition, listingType, band, apiSort, scope, page]
   )
 
   const items = data?.items || []
@@ -66,15 +75,18 @@ export default function Marketplace() {
 
   return (
     <div className="wrap py-8 md:py-12">
-      <div className="mb-7">
-        <h1 className="page-title">Marketplace</h1>
-        <p className="mt-2 text-[17px] text-ink-soft">Find useful stuff from students around you.</p>
+      <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="page-title">Marketplace</h1>
+          <p className="mt-2 text-[17px] text-ink-soft">Find useful stuff from students around you.</p>
+        </div>
+        <Toggle options={[YOUR_CAMPUS, NEARBY]} value={scope} onChange={setScope} />
       </div>
 
       <RecommendationBar />
 
       <div ref={listTop} className="mb-5 flex scroll-mt-24 items-baseline justify-between gap-4">
-        <h2 className="text-[26px] md:text-[32px]">All listings</h2>
+        <h2 className="text-[26px] md:text-[32px]">{onCampus ? 'From your campus' : 'From all campuses'}</h2>
         {!loading && !error && (
           <span className="text-sm text-ink-soft">{data?.total ?? items.length} {(data?.total ?? items.length) === 1 ? 'item' : 'items'}</span>
         )}
@@ -132,7 +144,16 @@ export default function Marketplace() {
       )}
 
       {!loading && !error && items.length === 0 && (
-        hasFilters ? (
+        onCampus ? (
+          // Nothing from their own college (yet): point them at everyone else's listings.
+          <EmptyState
+            icon="compass"
+            title={hasFilters ? 'Nothing matching on your campus' : 'No listings from your campus yet'}
+            body={`${user?.college ? `Students at ${user.college} haven't` : "Nobody from your college has"} listed ${hasFilters ? 'anything like this' : 'anything'} yet. Students at nearby campuses might have it.`}
+            actionLabel="See nearby campuses →"
+            onAction={() => setScope(NEARBY)}
+          />
+        ) : hasFilters ? (
           <EmptyState
             icon="search-x"
             title="No items found"
