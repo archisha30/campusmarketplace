@@ -18,7 +18,9 @@ from app.core.security import require_admin, require_owner
 from app.core.storage import delete_public_urls
 from app.db.session import get_db
 from app.models.banned_email import BannedEmail
+from app.models.contact_reveal import ContactReveal
 from app.models.listing import Listing
+from app.models.product_request import VISIBLE_FOR, ProductRequest
 from app.models.report import Report
 from app.models.resource import Resource
 from app.models.user import User
@@ -359,6 +361,107 @@ def list_all_resources(
     return AdminResourcesOut(
         items=items, total=total, page=page, page_size=page_size, pages=pages,
         open=db.query(Resource).filter(Resource.status == "available", Resource.deleted_at.is_(None)).count(),
+    )
+
+
+class AdminRequesterOut(BaseModel):
+    id: str
+    name: str
+    email: str
+    suspended: bool = False
+
+
+class AdminRequestOut(BaseModel):
+    id: int
+    product: str
+    description: str | None = None
+    created_at: datetime
+    status: str  # open | found | expired (older than VISIBLE_FOR: sellers no longer see it)
+    found_at: datetime | None = None
+    requester: AdminRequesterOut
+    contacts: int = 0  # different sellers who tapped Reply (never who)
+
+
+class AdminRequestsOut(BaseModel):
+    items: list[AdminRequestOut]
+    total: int  # requests matching the search and filter (all pages)
+    page: int
+    page_size: int
+    pages: int
+    # Site-wide counts for the summary cards.
+    all: int
+    open: int
+    found: int
+    replied: int  # requests at least one seller replied to
+
+
+def _request_contacts_subquery():
+    """request_id -> how many different sellers tapped Reply on it."""
+    return (
+        select(ContactReveal.target_id.label("request_id"), func.count(func.distinct(ContactReveal.user_id)).label("n"))
+        .where(ContactReveal.target_type == "request")
+        .group_by(ContactReveal.target_id)
+        .subquery()
+    )
+
+
+@router.get("/requests", response_model=AdminRequestsOut)
+def list_all_requests(
+    q: Optional[str] = None,
+    status: Optional[str] = None,  # open | found | expired; omit for all
+    sort: str = "newest",  # newest | contacts
+    page: int = 1,
+    page_size: int = ADMIN_PAGE_SIZE,
+    db: Session = Depends(get_db),
+    _admin: User = Depends(require_admin),
+):
+    """Every "Looking for" request, including found and expired ones, with who asked and how
+    many different sellers replied (most replied first with `sort`)."""
+    cutoff = utcnow() - VISIBLE_FOR
+    is_open = and_(ProductRequest.found_at.is_(None), ProductRequest.created_at >= cutoff)
+    is_expired = and_(ProductRequest.found_at.is_(None), ProductRequest.created_at < cutoff)
+    contacts = _request_contacts_subquery()
+    n = func.coalesce(contacts.c.n, 0)
+
+    query = (
+        db.query(ProductRequest, n)
+        .options(joinedload(ProductRequest.user))
+        .outerjoin(contacts, contacts.c.request_id == ProductRequest.id)
+    )
+    if q and q.strip():
+        like = f"%{q.strip()}%"
+        query = query.filter(or_(ProductRequest.product.ilike(like), ProductRequest.description.ilike(like)))
+    if status == "open":
+        query = query.filter(is_open)
+    elif status == "found":
+        query = query.filter(ProductRequest.found_at.is_not(None))
+    elif status == "expired":
+        query = query.filter(is_expired)
+    newest = (ProductRequest.created_at.desc(), ProductRequest.id.desc())
+    query = query.order_by(n.desc(), *newest) if sort == "contacts" else query.order_by(*newest)
+    rows, total, page, page_size, pages = paginate(query, page, page_size)
+
+    items = [
+        AdminRequestOut(
+            id=r.id,
+            product=r.product,
+            description=r.description,
+            created_at=r.created_at,
+            status="found" if r.found_at else ("open" if r.created_at >= cutoff else "expired"),
+            found_at=r.found_at,
+            requester=AdminRequesterOut(
+                id=str(r.user.id), name=r.user.display_name, email=r.user.email, suspended=bool(r.user.suspended_at),
+            ),
+            contacts=count,
+        )
+        for r, count in rows
+    ]
+    return AdminRequestsOut(
+        items=items, total=total, page=page, page_size=page_size, pages=pages,
+        all=db.query(func.count(ProductRequest.id)).scalar(),
+        open=db.query(func.count(ProductRequest.id)).filter(is_open).scalar(),
+        found=db.query(func.count(ProductRequest.id)).filter(ProductRequest.found_at.is_not(None)).scalar(),
+        replied=db.query(func.count(ProductRequest.id)).filter(ProductRequest.id.in_(select(contacts.c.request_id))).scalar(),
     )
 
 

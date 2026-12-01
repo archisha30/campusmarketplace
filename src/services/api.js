@@ -300,6 +300,10 @@ export const adminApi = {
     pick(() => http.post(`/admin/resources/${id}/remove`, { reason }), () => mock.adminRemove('resource', id, reason))(),
   // GET /api/admin/resources?q=  -> every resource, including closed, with owner contact
   resources: (q, page = 1) => pick(() => http.get('/admin/resources', { q, page }), () => mock.adminResources(q, page))(),
+  // GET /api/admin/requests?q=&status=open|found|expired&sort=newest|contacts
+  //   -> every "Looking for" request with who asked and how many sellers replied (`contacts`)
+  requests: (q, page = 1, status, sort = 'newest') =>
+    pick(() => http.get('/admin/requests', { q, page, status, sort }), () => mock.adminRequests(q, page, status, sort))(),
   // GET /api/admin/reports/summary -> { open, serious_open, held }  (the Admin badge and pop-up)
   reportSummary: () => pick(() => http.get('/admin/reports/summary'), () => mock.adminReportSummary())(),
   // GET /api/admin/reports?status=open|resolved  -> { items, open }  (includes who reported)

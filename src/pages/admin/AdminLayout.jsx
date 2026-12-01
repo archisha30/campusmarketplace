@@ -7,6 +7,7 @@ import { CountBadge } from '../../components/Navbar.jsx'
 const TABS = [
   { to: '/admin/users', label: 'Users' },
   { to: '/admin/content', label: 'Listings & Resources' },
+  { to: '/admin/requests', label: 'Requests' },
   { to: '/admin/reports', label: 'Reports' },
 ]
 

@@ -1178,6 +1178,31 @@ export function adminListings(q = '', page = 1, sort = 'newest') {
   return delay({ ...paged(matches, { page }, 25), available: listings.filter((l) => l.status === 'available').length })
 }
 
+// Mirrors GET /api/admin/requests (requests older than 30 days have expired from sellers' feeds).
+export function adminRequests(q = '', page = 1, status, sort = 'newest') {
+  const needle = (q || '').toLowerCase()
+  const cutoff = Date.now() - 30 * 86400e3
+  const statusOf = (r) => (r.found ? 'found' : new Date(r.created_at).getTime() >= cutoff ? 'open' : 'expired')
+  const all = productRequests.map((r) => ({
+    id: r.id, product: r.product, description: r.description || null, created_at: r.created_at,
+    status: statusOf(r), found_at: r.found ? r.created_at : null,
+    requester: { id: r.requester.id, name: r.requester.name, email: r.requester.email, suspended: false },
+    contacts: r.contacts ?? (r.id * 3) % 4, // made-up counts
+  }))
+  const matches = all
+    .filter((r) => `${r.product} ${r.description || ''}`.toLowerCase().includes(needle))
+    .filter((r) => !status || r.status === status)
+    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+  if (sort === 'contacts') matches.sort((a, b) => b.contacts - a.contacts)
+  return delay({
+    ...paged(matches, { page }, 25),
+    all: all.length,
+    open: all.filter((r) => r.status === 'open').length,
+    found: all.filter((r) => r.status === 'found').length,
+    replied: all.filter((r) => r.contacts > 0).length,
+  })
+}
+
 export function adminResources(q = '', page = 1) {
   const needle = (q || '').toLowerCase()
   const matches = resources
