@@ -1,3 +1,4 @@
+import logging
 from datetime import timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -16,6 +17,8 @@ from app.schemas.product_request import FoundIn, ProductRequestCreate, ProductRe
 from app.core.timeutil import utcnow
 
 router = APIRouter(prefix="/api/requests", tags=["requests"])
+# Admin deletions go in the same audit log as other admin actions (ids only, no emails).
+audit = logging.getLogger("campusmarket.admin")
 
 DAILY_LIMIT = 5
 
@@ -140,5 +143,8 @@ def delete_request(
         raise HTTPException(status_code=404, detail="Request not found")
     if req.user_id != user.id and not user.is_admin:
         raise HTTPException(status_code=403, detail="You can only delete your own requests")
+    owner_id = req.user_id
     db.delete(req)
     db.commit()
+    if owner_id != user.id:
+        audit.info("admin %s deleted request %s (owner %s)", user.id, request_id, owner_id)

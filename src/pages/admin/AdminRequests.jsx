@@ -1,11 +1,13 @@
 import { useState } from 'react'
-import { adminApi } from '../../services/api.js'
+import { adminApi, requestsApi } from '../../services/api.js'
 import { useApi, useDebounced } from '../../hooks/useApi.js'
 import SearchBar from '../../components/SearchBar.jsx'
 import { SkeletonRows } from '../../components/SkeletonCard.jsx'
 import { Stat, Table, Td, formatDate } from './AdminLayout.jsx'
 import Pagination from '../../components/Pagination.jsx'
 import { usePage } from '../../hooks/usePage.js'
+import { useToast } from '../../hooks/useToast.jsx'
+import ConfirmModal from '../../components/ConfirmModal.jsx'
 
 const FILTERS = [
   { value: '', label: 'All' },
@@ -27,12 +29,13 @@ const STATUS = {
 
 // Every "Looking for" request: what students want, who asked, and how many sellers replied.
 export default function AdminRequests() {
+  const toast = useToast()
   const [q, setQ] = useState('')
   const [status, setStatus] = useState('')
   const [sort, setSort] = useState('newest')
   const debouncedQ = useDebounced(q)
   const [page, setPage] = usePage(`${debouncedQ}|${status}|${sort}`) // any change starts from page 1
-  const { data, loading, error } = useApi(
+  const { data, loading, error, refetch } = useApi(
     () => adminApi.requests(debouncedQ, page, status || undefined, sort),
     [debouncedQ, page, status, sort],
   )
@@ -41,6 +44,23 @@ export default function AdminRequests() {
   function goToPage(p) {
     setPage(p)
     window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const [deleting, setDeleting] = useState(null) // request waiting for "Delete" in the confirm box
+  const [busy, setBusy] = useState(false)
+
+  async function confirmDelete() {
+    setBusy(true)
+    try {
+      await requestsApi.remove(deleting.id)
+      toast('Request deleted')
+      setDeleting(null)
+      refetch()
+    } catch (err) {
+      toast(err.message)
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -82,7 +102,7 @@ export default function AdminRequests() {
       {error && <p className="text-[14px] text-coral">{error.message}</p>}
 
       {!loading && !error && (
-        <Table head={['Looking for', 'Requested by', 'Status', 'Contacted', 'Posted']}>
+        <Table head={['Looking for', 'Requested by', 'Status', 'Contacted', 'Posted', '']}>
           {items.map((r) => {
             const s = STATUS[r.status] || STATUS.open
             return (
@@ -105,6 +125,7 @@ export default function AdminRequests() {
                   </span>
                 </Td>
                 <Td className="whitespace-nowrap text-ink-soft">{formatDate(r.created_at)}</Td>
+                <Td><button className="btn-danger btn-sm" onClick={() => setDeleting(r)}>Delete</button></Td>
               </tr>
             )
           })}
@@ -117,6 +138,24 @@ export default function AdminRequests() {
       {!loading && !error && data?.pages > 1 && (
         <Pagination page={data.page} pages={data.pages} total={data.total} pageSize={data.page_size} onChange={goToPage} noun="requests" />
       )}
+
+      <ConfirmModal
+        open={Boolean(deleting)}
+        busy={busy}
+        danger
+        title="Delete this request?"
+        confirmLabel="Delete"
+        busyLabel="Deleting…"
+        onConfirm={confirmDelete}
+        onClose={() => setDeleting(null)}
+      >
+        {deleting && (
+          <p>
+            <strong className="break-words text-ink">{deleting.product}</strong>, posted by {deleting.requester.name}, will be
+            deleted for good. Sellers stop seeing it straight away. The student isn't notified.
+          </p>
+        )}
+      </ConfirmModal>
     </>
   )
 }

@@ -81,3 +81,12 @@ def test_suspended_requesters_are_flagged(client, auth, requests, db_session, us
     db.commit()
     items = client.get(URL, params={"q": "drafter"}, headers=auth("owner")).json()["items"]
     assert items[0]["requester"]["suspended"] is True
+
+
+def test_admin_can_delete_any_request(client, auth, requests):
+    rid = requests["drafter"]  # posted by "other"
+    assert client.delete(f"/api/requests/{rid}", headers=auth("buyer")).status_code == 403  # students can't
+    assert client.delete(f"/api/requests/{rid}", headers=auth("admin")).status_code == 204
+    data = client.get(URL, headers=auth("admin")).json()
+    assert "Mini drafter" not in [r["product"] for r in data["items"]]
+    assert data["all"] == 3
