@@ -1,13 +1,15 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth.jsx'
-import { COLLEGES, SEMESTERS } from '../data/sample.js'
+import { COLLEGES, COLLEGE_BY_DOMAIN, SEMESTERS } from '../data/sample.js'
 import { cleanIndianMobile } from '../lib/format.js'
 
 export default function Onboarding() {
   const { user, completeProfile } = useAuth()
   const navigate = useNavigate()
-  const [form, setForm] = useState({ name: user?.name || '', phone: '', college: COLLEGES[0], course: '', year: '' }) // name pre-filled from Google
+  // Name pre-filled from Google; college from the email domain when we know it, otherwise the student picks.
+  const college = COLLEGE_BY_DOMAIN[String(user?.email || '').split('@')[1]?.toLowerCase()] || ''
+  const [form, setForm] = useState({ name: user?.name || '', phone: '', college, course: '', year: '' })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -62,6 +64,7 @@ export default function Onboarding() {
 
         <label className="field-label" htmlFor="college">College</label>
         <select id="college" required className="field-input mb-4" value={form.college} onChange={set('college')}>
+          <option value="" disabled>Select your college</option>
           {COLLEGES.map((c) => <option key={c} value={c}>{c}</option>)}
         </select>
 
