@@ -15,9 +15,9 @@ import { useAuth } from '../hooks/useAuth.jsx'
 import { categoryStyle } from '../lib/categories.js'
 import { listingsApi } from '../services/api.js'
 
-// "40+" isn't counted by the app: update it here as more students join.
+// "60+" isn't counted by the app: update it here as more students join.
 const STATS = [
-  { big: '40+', label: 'Verified students' },
+  { big: '60+', label: 'Verified students' },
   { big: '0%', label: 'Commission, ever' },
   { big: '1 tap', label: 'To chat on WhatsApp' },
   { big: 'Free & paid', label: 'Notes in Resource Hub' },
