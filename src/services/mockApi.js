@@ -1205,6 +1205,32 @@ export function adminRequests(q = '', page = 1, status, sort = 'newest') {
   })
 }
 
+// Mirrors POST /api/colleges/requests and Admin -> Colleges.
+let collegeRequests = []
+
+export async function requestCollege({ college, domain }) {
+  const d = domain.trim().toLowerCase().replace(/^https?:\/\//, '').split('/')[0].split('@').pop().replace(/^www\./, '')
+  if (!/^([a-z0-9-]+\.)+[a-z]{2,}$/.test(d)) throw mockError('Enter the part after @ in your college email, like college.edu.in', 422)
+  if (campuses.some((c) => c.email_domain === d && c.is_active)) {
+    throw mockError(`@${d} is already approved. You can sign up with it now.`, 409)
+  }
+  const now = new Date().toISOString()
+  const same = collegeRequests.find((c) => c.domain === d)
+  if (same) Object.assign(same, { times_asked: same.times_asked + 1, last_asked_at: now })
+  else collegeRequests.push({ id: nextId++, college: college.trim(), domain: d, times_asked: 1, added: false, created_at: now, last_asked_at: now })
+  return delay({ message: "Thanks! We'll review your college." })
+}
+
+export function adminColleges(page = 1) {
+  const all = [...collegeRequests].sort((a, b) => b.times_asked - a.times_asked)
+  return delay({ ...paged(all, { page }, 25), waiting: all.length })
+}
+
+export function removeCollege(id) {
+  collegeRequests = collegeRequests.filter((c) => c.id !== id)
+  return delay(null)
+}
+
 export function adminResources(q = '', page = 1) {
   const needle = (q || '').toLowerCase()
   const matches = resources

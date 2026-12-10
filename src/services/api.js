@@ -277,6 +277,11 @@ export const campusesApi = {
   list: () => pick(() => http.get('/campuses'), () => mock.listCampuses())(),
 }
 
+export const collegesApi = {
+  // POST /api/colleges/requests  body: { college, domain }  (no login; the Sign up page)
+  request: (payload) => pick(() => http.post('/colleges/requests', payload), () => mock.requestCollege(payload))(),
+}
+
 // Admin dashboard. Owners (OWNER_EMAILS) and the admins they approve; the backend enforces it.
 export const adminApi = {
   // GET /api/admin/users?q=  -> { items, total }  every user, with listing/resource counts
@@ -305,6 +310,10 @@ export const adminApi = {
   //   -> every "Looking for" request with who asked and how many sellers replied (`contacts`)
   requests: (q, page = 1, status, sort = 'newest') =>
     pick(() => http.get('/admin/requests', { q, page, status, sort }), () => mock.adminRequests(q, page, status, sort))(),
+  // GET /api/admin/colleges -> colleges submitted from the Sign up page, with `waiting`
+  colleges: (page = 1) => pick(() => http.get('/admin/colleges', { page }), () => mock.adminColleges(page))(),
+  // DELETE /api/admin/colleges/:id  (only clears it off the list)
+  removeCollege: (id) => pick(() => http.del(`/admin/colleges/${id}`), () => mock.removeCollege(id))(),
   // GET /api/admin/reports/summary -> { open, serious_open, held }  (the Admin badge and pop-up)
   reportSummary: () => pick(() => http.get('/admin/reports/summary'), () => mock.adminReportSummary())(),
   // GET /api/admin/reports?status=open|resolved  -> { items, open }  (includes who reported)

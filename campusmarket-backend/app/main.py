@@ -10,6 +10,7 @@ from sqlalchemy import text
 
 from app.api.routes.admin import router as admin_router
 from app.api.routes.auth import router as auth_router
+from app.api.routes.colleges import router as colleges_router
 from app.api.routes.contact import router as contact_router
 from app.api.routes.drafts import router as drafts_router
 from app.api.routes.listings import router as listings_router
@@ -69,6 +70,7 @@ async def csrf_guard(request: Request, call_next):
 
 
 app.include_router(auth_router)
+app.include_router(colleges_router)
 app.include_router(contact_router)
 app.include_router(drafts_router)
 app.include_router(admin_router)

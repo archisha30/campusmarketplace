@@ -46,6 +46,7 @@ from app.models.listing import Listing
 from app.models.notification import Notification
 from app.models.otp import OTPCode, OTPFailure
 from app.models.report import Report
+from app.models.college_request import CollegeRequest
 from app.models.contact_reveal import ContactReveal
 from app.models.draft import Draft
 from app.models.banned_email import BannedEmail
@@ -74,7 +75,8 @@ def db_session():
     Base.metadata.create_all(engine, tables=[User.__table__, Listing.__table__, Resource.__table__, ResourceAccess.__table__, Notification.__table__, OTPCode.__table__, Report.__table__,
         ContactReveal.__table__, ProductRequest.__table__, Draft.__table__,
         BannedEmail.__table__, WishlistItem.__table__, ListingView.__table__,
-        RequestDismissal.__table__, ResourceWishlistItem.__table__, OTPFailure.__table__])
+        RequestDismissal.__table__, ResourceWishlistItem.__table__, OTPFailure.__table__,
+        CollegeRequest.__table__])
     Session = sessionmaker(bind=engine, autocommit=False, autoflush=False)
     session = Session()
     yield session, Session

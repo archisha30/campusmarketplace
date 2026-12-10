@@ -83,6 +83,10 @@ class Settings(BaseSettings):
     CODE_IP_WINDOW_MINUTES: int = 15  # ...within this window
     CODE_EDGE_LIMIT: int = 100  # codes per address that connects to Render (see LOGIN_EDGE_LIMIT)
 
+    # --- "Submit your college" on the Sign up page (no login, so limited per address) ---
+    COLLEGE_REQUESTS_PER_HOUR: int = 5
+    COLLEGE_REQUESTS_EDGE_PER_HOUR: int = 100  # see LOGIN_EDGE_LIMIT
+
     # --- Allowed college domains for signup ---
     ALLOWED_EMAIL_DOMAINS: list[str] = ["medhaviskillsuniversity.edu.in"]
 

@@ -32,6 +32,7 @@ import AdminLayout from './pages/admin/AdminLayout.jsx'
 import AdminUsers from './pages/admin/AdminUsers.jsx'
 import AdminContent from './pages/admin/AdminContent.jsx'
 import AdminRequests from './pages/admin/AdminRequests.jsx'
+import AdminColleges from './pages/admin/AdminColleges.jsx'
 import AdminReports from './pages/admin/AdminReports.jsx'
 import Wishlist from './pages/Wishlist.jsx'
 import Profile from './pages/Profile.jsx'
@@ -95,6 +96,7 @@ export default function App() {
               <Route path="users" element={<AdminUsers />} />
               <Route path="content" element={<AdminContent />} />
               <Route path="requests" element={<AdminRequests />} />
+              <Route path="colleges" element={<AdminColleges />} />
               <Route path="reports" element={<AdminReports />} />
             </Route>
           </Route>

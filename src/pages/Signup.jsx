@@ -8,6 +8,7 @@ import PasswordInput from '../components/PasswordInput.jsx'
 import GoogleButton from '../components/GoogleButton.jsx'
 import { revealFirstError } from '../lib/forms.js'
 import Icon from '../components/Icon.jsx'
+import CollegeRequestModal from '../components/CollegeRequestModal.jsx'
 
 const ACCOUNT_TYPES = [
   { value: 'buyer', icon: 'shopping-bag', title: 'Buyer', body: 'Browse and buy from students on your campus.' },
@@ -36,6 +37,7 @@ export default function Signup() {
   const [otp, setOtp] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [submittingCollege, setSubmittingCollege] = useState(false) // the "Submit your college" box
 
   // Shown when they try to continue (email or Google) without picking Buyer or Seller.
   function needAccountType() {
@@ -202,9 +204,15 @@ export default function Signup() {
         </>
       )}
 
-      <p className="mt-5 flex gap-2 rounded-xl bg-brand-tint px-3.5 py-3 text-[13px] text-brand-deep">
-        Only approved institutional domains can sign up.
-      </p>
+      <div className="mt-5 rounded-xl bg-brand-tint px-3.5 py-3 text-[13px] text-brand-deep">
+        <p>Only approved institutional domains can sign up. College not on CampusMarket yet?</p>
+        <button type="button" className="btn-ghost btn-sm mt-2.5 w-full" onClick={() => setSubmittingCollege(true)}>
+          Submit your college
+        </button>
+      </div>
+      {submittingCollege && (
+        <CollegeRequestModal initialDomain={email.split('@')[1] || ''} onClose={() => setSubmittingCollege(false)} />
+      )}
 
       <p className="mt-3 text-center text-[12px] text-ink-faint">
         By signing up you agree to our{' '}

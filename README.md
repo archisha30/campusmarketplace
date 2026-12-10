@@ -155,6 +155,7 @@ All paths are under `/api`. In this table, *seller* means `account_type = "selle
 | Method | Path | Auth | Notes |
 |---|---|---|---|
 | POST | `/auth/signup` | – | `{ email, account_type }`: emails a 6-digit code (or, for an existing account, an "you already have an account" notice). Same answer either way. Creates nothing yet |
+| POST | `/colleges/requests` | – | `{ college, domain }`: "Submit your college" on the Sign up page. Listed in Admin → Colleges; doesn't approve the domain (that's `ALLOWED_EMAIL_DOMAINS`) |
 | POST | `/auth/signup/verify` | – | `{ email, otp, account_type, password, confirm_password }` → `{ user }` + cookie: creates the verified account |
 | POST | `/auth/google` | – | `{ credential, account_type }` → `{ user, created }` + cookie. "Continue with Google": the server verifies Google's signed token (our Client ID, verified email, college Google Workspace domain). Creates the account (no password needed) or logs into the existing one |
 | POST | `/auth/login` | – | `{ email, password }` → `{ user }` + **HttpOnly session cookie** (no token in the body). One "Invalid email or password" for every failure; 5 failures lock for 15 min (unknown emails too), plus a per-IP limit |

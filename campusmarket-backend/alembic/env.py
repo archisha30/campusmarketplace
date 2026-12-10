@@ -27,6 +27,7 @@ from app.models.product_request import ProductRequest
 from app.models.resource import Resource, ResourceAccess
 from app.models.notification import Notification
 from app.models.report import Report
+from app.models.college_request import CollegeRequest
 from app.models.contact_reveal import ContactReveal
 from app.models.draft import Draft
 from app.models.banned_email import BannedEmail
