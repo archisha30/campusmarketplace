@@ -16,6 +16,7 @@ export const COLLEGES = [
   'Polaris School Of Technology',
   'CMR Institute of Technology (CMRIT)',
   'Manipal Academy of Higher Education (MAHE)',
+  'RV College of Engineering (RVCE)',
 ]
 // Colleges with enough listings that the Marketplace opens on "Your Campus"; students from
 // every other college start on "Nearby Campuses" until theirs fills up.
@@ -26,6 +27,7 @@ export const COLLEGE_BY_DOMAIN = {
   'polariscampus.com': 'Polaris School Of Technology',
   'cmrit.ac.in': 'CMR Institute of Technology (CMRIT)',
   'learner.manipal.edu': 'Manipal Academy of Higher Education (MAHE)',
+  'rvce.edu.in': 'RV College of Engineering (RVCE)',
 }
 export const SEMESTERS = ['Sem 1', 'Sem 2', 'Sem 3', 'Sem 4', 'Sem 5', 'Sem 6', 'Sem 7', 'Sem 8']
 
