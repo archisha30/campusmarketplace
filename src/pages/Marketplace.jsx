@@ -33,7 +33,7 @@ export default function Marketplace() {
   const [scope, setScope] = useState(() => (CAMPUS_FIRST_COLLEGES.includes(user?.college) ? YOUR_CAMPUS : NEARBY))
   const onCampus = scope === YOUR_CAMPUS
   const [q, setQ] = useState('')
-  const [category, setCategory] = useState('All')
+  const [categories, setCategories] = useState([]) // none chosen = All
   const [condition, setCondition] = useState('any')
   const [listingType, setListingType] = useState('any')
   const [band, setBand] = useState('any')
@@ -44,9 +44,18 @@ export default function Marketplace() {
   const price = PRICE_BANDS.find((b) => b.value === band)
   const searching = debouncedQ.trim() !== ''
   const apiSort = sort === 'auto' ? (searching ? 'relevance' : 'newest') : sort
+  const category = categories.join(',') || 'All' // the API takes a comma-separated list
   // Any new search/filter/sort starts again from page 1.
   const [page, setPage] = usePage([debouncedQ, category, condition, listingType, band, sort, scope].join('|'))
   const listTop = useRef(null)
+
+  // Each category chip switches on and off by itself; All clears them.
+  function toggleCategory(c) {
+    setCategories((prev) => {
+      if (c === 'All') return []
+      return prev.includes(c) ? prev.filter((x) => x !== c) : [...prev, c]
+    })
+  }
 
   function goToPage(p) {
     setPage(p)
@@ -71,7 +80,7 @@ export default function Marketplace() {
   )
 
   const items = data?.items || []
-  const hasFilters = Boolean(debouncedQ) || category !== 'All' || condition !== 'any' || listingType !== 'any' || band !== 'any'
+  const hasFilters = Boolean(debouncedQ) || categories.length > 0 || condition !== 'any' || listingType !== 'any' || band !== 'any'
 
   return (
     <div className="wrap py-8 md:py-12">
@@ -108,7 +117,7 @@ export default function Marketplace() {
         />
       </div>
 
-      <ChipRow label="Category" className="mb-4" options={['All', ...CATEGORIES]} value={category} onChange={setCategory} />
+      <ChipRow label="Category" className="mb-4" options={['All', ...CATEGORIES]} value={categories.length ? categories : ['All']} onChange={toggleCategory} />
 
       <div className="mb-8 flex flex-wrap gap-4">
         <Select label="Price" value={band} onChange={setBand} options={PRICE_BANDS.map((b) => ({ value: b.value, label: b.label }))} />

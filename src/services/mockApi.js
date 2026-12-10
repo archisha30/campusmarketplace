@@ -52,7 +52,7 @@ function mockSearchMatch(l, q) {
 export function listListings(f = {}) {
   // Sold listings stay visible (after the rest), like the real API.
   let out = [...listings]
-  if (f.category && f.category !== 'All') out = out.filter((l) => l.category === f.category)
+  if (f.category && f.category !== 'All') out = out.filter((l) => f.category.split(',').includes(l.category))
   if (f.q) out = out.filter((l) => mockSearchMatch(l, f.q))
   if (f.condition && f.condition !== 'any') out = out.filter((l) => l.condition === f.condition)
   if (f.listing_type && f.listing_type !== 'any') out = out.filter((l) => l.listing_type === f.listing_type)

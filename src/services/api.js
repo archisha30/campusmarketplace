@@ -23,6 +23,7 @@ function listingForm(payload, photos = []) {
 
 export const listingsApi = {
   // GET /api/listings?category=&campus_id=&q=&sort=&listing_type=&condition=
+  // category can be several, comma-separated: "Textbooks,Sports"
   list: (filters = {}) => pick(() => http.get('/listings', filters), () => mock.listListings(filters))(),
   // GET /api/listings/popular  — the 4 listings the most students opened (no login; landing page)
   popular: () => pick(() => http.get('/listings/popular'), () => mock.popularListings())(),

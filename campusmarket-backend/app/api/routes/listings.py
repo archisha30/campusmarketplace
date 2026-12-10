@@ -235,7 +235,7 @@ def add_listing_stats(db: Session, listings: list[ListingOut]) -> None:
 @router.get("", response_model=ListingListOut)
 def list_listings(
     q: Optional[str] = None,
-    category: Optional[str] = None,
+    category: Optional[str] = None,  # one, or several comma-separated: "Textbooks,Sports"
     condition: Optional[str] = None,
     listing_type: Optional[str] = None,
     min_price: Optional[float] = None,
@@ -264,7 +264,7 @@ def list_listings(
         groups = expand(q[:100], title_vocabulary(titles))
         query = query.filter(*search_filter(Listing, groups))
     if category and category not in ("All", "any"):
-        query = query.filter(Listing.category == category)
+        query = query.filter(Listing.category.in_(category.split(",")))
     if condition and condition not in ("All", "any"):
         query = query.filter(Listing.condition == condition)
     if listing_type and listing_type not in ("All", "any"):

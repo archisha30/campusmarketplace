@@ -2,18 +2,20 @@ import { CATEGORIES } from '../data/sample.js'
 import { categoryStyle } from '../lib/categories.js'
 
 // Filter chips. An option is a plain string, or { value, label }. Categories get their dot.
+// `value` is the chosen option, or an array of them when several can be on at once.
 export function ChipRow({ options, value, onChange, label, className = 'mb-6', children }) {
   return (
     <div role="group" aria-label={label} className={`flex flex-wrap gap-2 ${className}`}>
       {options.map((o) => {
         const v = o.value ?? o
+        const on = Array.isArray(value) ? value.includes(v) : value === v
         return (
           <button
             key={v}
             type="button"
             onClick={() => onChange(v)}
-            aria-pressed={value === v}
-            className={`chip ${value === v ? 'chip-on' : ''}`}
+            aria-pressed={on}
+            className={`chip ${on ? 'chip-on' : ''}`}
           >
             {CATEGORIES.includes(v) && <span className="dot" style={{ background: categoryStyle(v).dot }} />}
             {o.label ?? o}
