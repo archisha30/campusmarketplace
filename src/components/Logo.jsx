@@ -1,5 +1,5 @@
-import { Link } from 'react-router-dom'
-import { useAuth } from '../hooks/useAuth.jsx'
+import { Link, useLocation } from 'react-router-dom'
+import { scrollMotion } from '../lib/motion.js'
 
 export function LogoMark({ size = 32 }) {
   return (
@@ -12,10 +12,15 @@ export function LogoMark({ size = 32 }) {
 }
 
 export default function Logo() {
-  const { isVerified } = useAuth()
-  // Logged-in students don't use the landing page, so the logo takes them to the marketplace.
+  const { pathname } = useLocation()
+  // Always the top of the home page. From another page ScrollToHash opens it at the top; already
+  // there (e.g. down at "How it works") the page doesn't change, so scroll up here.
+  function toTop(e) {
+    const newTab = e.metaKey || e.ctrlKey || e.shiftKey
+    if (pathname === '/' && !newTab) window.scrollTo({ top: 0, behavior: scrollMotion() })
+  }
   return (
-    <Link to={isVerified ? '/marketplace' : '/'} aria-label="Campus Market home" className="hd flex flex-none items-center gap-2 whitespace-nowrap text-[18px] sm:text-xl lg:text-2xl">
+    <Link to="/" onClick={toTop} aria-label="Campus Market home" className="hd flex flex-none items-center gap-2 whitespace-nowrap text-[18px] sm:text-xl lg:text-2xl">
       <LogoMark />
       {/* Just the icon on the very smallest phones, where the name would push the menu off screen. */}
       <span className="max-[355px]:hidden">Campus Market</span>
